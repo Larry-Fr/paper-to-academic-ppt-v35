@@ -1,0 +1,112 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "deck_plan",
+  "description": "论文转学术 PPT 的页级大纲：Agent 在 Phase 3 产出，脚本 build_pptx.py 据此生成可编辑 PPTX 与渲染预览。",
+  "type": "object",
+  "required": ["case_id", "deck", "slides"],
+  "properties": {
+    "case_id": {"type": "string", "description": "来自 /input/case.json 的案例标识"},
+    "deck": {
+      "type": "object",
+      "required": ["title", "audience", "time_minutes", "max_slides"],
+      "properties": {
+        "title": {"type": "string"},
+        "audience": {"type": "string"},
+        "time_minutes": {"type": "integer", "minimum": 0},
+        "max_slides": {"type": "integer", "minimum": 1},
+        "main_line": {"type": "string", "description": "一句话主线"},
+        "source_paper": {"type": "string", "description": "原始论文 PDF 路径；finish.py 将其纳入 sources"},
+        "paper_page_count": {"type": "integer", "minimum": 1}
+      }
+    },
+    "slides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "title", "claim"],
+        "properties": {
+          "index": {"type": "integer", "minimum": 1},
+          "layout": {"type": "string", "description": "模板 layout 名；缺省用 Title and Content"},
+          "layout_index": {"type": "integer", "minimum": 0, "description": "可选：模板版式索引；版式名未匹配时使用"},
+          "placement": {"type": "string", "enum": ["side", "full", "top"], "description": "图片布局：side=正文左/图右；full/top=图上/正文下；未设置时竖长图自动 full，其余默认 side"},
+          "title": {"type": "string"},
+          "subtitle": {"type": "string"},
+          "claim": {"type": "string", "description": "一页一句话主张"},
+          "bullets": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {"type": "string"},
+                {
+                  "type": "object",
+                  "properties": {
+                    "text": {"type": "string"},
+                    "level": {"type": "integer", "minimum": 0, "maximum": 1}
+                  },
+                  "required": ["text"]
+                }
+              ]
+            }
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "paper_ref": {"type": "string", "description": "如 Fig. 3"},
+                "page": {"type": "integer", "minimum": 1, "description": "图/表本体的 PDF 物理页码"},
+                "kind": {"type": "string", "enum": ["experimental_result", "schematic", "quoted_statement", "derived"]},
+                "caption_verbatim": {"type": "string"},
+                "placement": {"type": "string", "enum": ["side", "full", "top"], "description": "未设置页级 placement 时，首个图/表可指定布局"},
+                "image_path": {"type": "string", "description": "提取出的图文件相对路径；缺省则写占位"}
+              },
+              "required": ["paper_ref"]
+            }
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "paper_ref": {"type": "string", "description": "如 Table 2"},
+                "page": {"type": "integer", "minimum": 1},
+                "kind": {"type": "string", "enum": ["experimental_result", "schematic", "quoted_statement", "derived"]},
+                "caption_verbatim": {"type": "string"},
+                "image_path": {"type": "string"}
+              },
+              "required": ["paper_ref"]
+            }
+          },
+          "notes": {"type": "string", "description": "讲解备注"},
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "source": {"type": "string"},
+              "figure_refs": {"type": "array", "items": {"type": "string"}},
+              "table_refs": {"type": "array", "items": {"type": "string"}},
+              "page_numbers": {"type": "array", "items": {"type": "integer"}},
+              "verbatim_anchor": {"type": "string"},
+              "kind": {"type": "string", "enum": ["experimental_result", "schematic", "quoted_statement", "derived"]},
+              "items": {
+                "type": "array",
+                "description": "多图/多页时必填；每项只绑定一个图/表或一个文本主张",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "paper_ref": {"type": "string", "description": "如图 Fig. 3、Table 2；文本主张省略"},
+                    "source": {"type": "string"},
+                    "page": {"type": "integer", "minimum": 1},
+                    "page_numbers": {"type": "array", "items": {"type": "integer"}},
+                    "verbatim_anchor": {"type": "string"},
+                    "kind": {"type": "string", "enum": ["experimental_result", "schematic", "quoted_statement", "derived"]}
+                  },
+                  "required": ["page", "verbatim_anchor", "kind"]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
